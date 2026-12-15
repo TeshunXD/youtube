@@ -9,10 +9,19 @@ permissions:
 jobs:
   connectivity:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 10
     steps:
-      - name: Check public YouTube connectivity
+      - name: Install FFmpeg and downloader
         run: |
-          curl --location --silent --show-error --output /dev/null --write-out 'HTTP %{http_code}\n' --connect-timeout 10 --max-time 30 https://www.youtube.com/
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-venv
+          python3 -m venv "$RUNNER_TEMP/media-env"
+          "$RUNNER_TEMP/media-env/bin/python" -m pip install -U yt-dlp
       - name: Check FFmpeg
-        run: ffmpeg -version
+        run: |
+          ffmpeg -version
+          ffmpeg -v error -f lavfi -i color=c=black:s=640x360:r=30:d=1 -c:v libx264 -pix_fmt yuv420p "$RUNNER_TEMP/test.mp4"
+          ffprobe -v error "$RUNNER_TEMP/test.mp4"
+      - name: Check authorized reaction metadata availability
+        run: |
+          "$RUNNER_TEMP/media-env/bin/python" -m yt_dlp --no-playlist --skip-download --socket-timeout 15 --retries 1 --print '%(id)s %(duration)s' 'https://www.youtube.com/watch?v=zwurgPOC1zw'
