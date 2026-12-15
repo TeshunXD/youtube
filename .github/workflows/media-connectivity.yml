@@ -1,0 +1,18 @@
+name: Media connectivity check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/media-connectivity.yml'
+permissions:
+  contents: read
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check public YouTube connectivity
+        run: |
+          curl --location --silent --show-error --output /dev/null --write-out 'HTTP %{http_code}\n' --connect-timeout 10 --max-time 30 https://www.youtube.com/
+      - name: Check FFmpeg
+        run: ffmpeg -version
